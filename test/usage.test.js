@@ -17,5 +17,6 @@ test('duplicate and case-conflicting rows do not inflate traffic', () => {
 test('error rate uses total traffic and is unavailable with zero requests', () => {
   assert.deepEqual(summarizeUsage([{ requests: 10, errors: 8 }, { requests: 90, errors: 2 }]),
     { requests: 100, errors: 10, errorRate: 10 });
-  assert.equal(summarizeUsage([{ requests: 0, errors: 0 }]).errorRate, null);
+  assert.deepEqual(summarizeUsage([{ requests: 0, errors: 0 }]),
+    { requests: 0, errors: 0, errorRate: null });
 });

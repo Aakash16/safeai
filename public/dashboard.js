@@ -8,6 +8,7 @@ const status = byId('status');
 const results = byId('results');
 const integer = new Intl.NumberFormat('en');
 const signed = new Intl.NumberFormat('en', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+const count = value => value === null ? '—' : integer.format(value);
 const rate = value => value === null ? '—' : value.toFixed(2) + '%';
 const notes = {
   'conflict': 'Conflicting observations',
@@ -56,11 +57,11 @@ async function loadUsage() {
       toInput.value = data.window.to;
     }
     byId('period').textContent = data.window.from + ' to ' + data.window.to;
-    byId('errors').textContent = integer.format(data.summary.errors);
+    byId('errors').textContent = count(data.summary.errors);
     byId('rate').textContent = rate(data.summary.errorRate);
     byId('change').textContent = data.summary.change === null ? '—' : signed.format(data.summary.change) + ' pp';
     renderRows(byId('services'), data.serviceRows.map(row => [
-      row.service, integer.format(row.requests), integer.format(row.errors), rate(row.errorRate)
+      row.service, count(row.requests), count(row.errors), rate(row.errorRate)
     ]));
     const callout = byId('degradation');
     const degradation = data.degradation;
@@ -72,7 +73,7 @@ async function loadUsage() {
     }
     byId('detail').hidden = !service || data.dailyRows.length === 0;
     renderRows(byId('daily'), data.dailyRows.map(row => [
-      row.date, row.region, integer.format(row.requests), integer.format(row.errors), rate(row.errorRate),
+      row.date, row.region, count(row.requests), count(row.errors), rate(row.errorRate),
       row.p95Ms === null ? '—' : integer.format(row.p95Ms) + ' ms'
     ]));
     byId('quality').hidden = !data.dataQuality.length;

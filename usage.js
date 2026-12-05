@@ -57,6 +57,8 @@ export function normalizeUsage(input) {
 }
 
 export function summarizeUsage(rows) {
+  if (!rows.length) return { requests: null, errors: null, errorRate: null };
+
   let requests = 0;
   let errors = 0;
   for (const row of rows) {

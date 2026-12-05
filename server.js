@@ -82,7 +82,7 @@ export function createApp() {
       const current = summarizeUsage(selectedRows.filter(row => row.service === id));
       const previousErrorRate = summarizeUsage(previous.filter(row => row.service === id)).errorRate;
       return { service: id, ...current, previousErrorRate, change: rateChange(current.errorRate, previousErrorRate) };
-    }).sort((a, b) => b.errors - a.errors);
+    }).sort((a, b) => (b.errors ?? -1) - (a.errors ?? -1));
     const degradation = serviceRows.reduce((largest, row) =>
       row.change >= MIN_DEGRADATION_PP && row.change > (largest?.change ?? 0)
         ? row : largest, null);

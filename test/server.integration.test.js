@@ -113,3 +113,17 @@ test('a positive change below 0.25 percentage points does not trigger a callout'
   assert.ok(data.summary.change > 0 && data.summary.change < 0.25);
   assert.equal(data.degradation, null);
 });
+
+test('missing observations leave request and failure counts unavailable', async t => {
+  const base = await start(t);
+  const date = 'from=2026-10-19&to=2026-10-19';
+  const overview = await (await fetch(base + '/api/usage?' + date)).json();
+  const gateway = overview.serviceRows.find(row => row.service === 'web-gateway');
+  assert.equal(gateway.requests, null);
+  assert.equal(gateway.errors, null);
+
+  const selected = await (await fetch(base + '/api/usage?service=web-gateway&' + date)).json();
+  assert.equal(selected.summary.requests, null);
+  assert.equal(selected.summary.errors, null);
+  assert.deepEqual(selected.dailyRows, []);
+});
