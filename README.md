@@ -8,17 +8,17 @@ With Node.js 22 or later, run `npm start` and open http://127.0.0.1:3000. Run `n
 
 ## Dashboard
 
-The default view covers all services for the seven calendar days ending on the latest date in the [supplied dataset](https://hiring.safeai.global/datasets/service-usage.json). A service selector scopes the summary and reveals daily detail. The service table ranks services by failed requests.
+The default view covers all services for the seven calendar days ending on the latest date in the [supplied dataset](https://hiring.safeai.global/datasets/service-usage.json). A service selector scopes the summary and reveals daily detail. Use the inclusive date range and case-insensitive service name search to narrow the view. The service table ranks services by failed requests. A callout highlights the service with the largest increase in error rate among matching services.
 
 | Metric | Calculation |
 | --- | --- |
 | Failed requests | Sum of errors in the selected window |
 | Error rate | Total errors divided by total requests, displayed as a percentage |
-| Change in error rate | Current rate minus the preceding seven-day rate, in percentage points |
+| Change in error rate | Current rate minus the preceding equal-length period’s rate, in percentage points |
 
 ## Architecture
 
-One Node.js process serves a static HTML, CSS, and JavaScript dashboard and a same-origin JSON API. It loads and normalizes the bundled dataset at startup. `GET /api/usage` returns the overview and `GET /api/usage?service=search` returns the selected service and its daily records.
+One Node.js process serves a static HTML, CSS, and JavaScript dashboard and a same-origin JSON API. It loads and normalizes the bundled dataset at startup. `GET /api/usage` returns the overview and `GET /api/usage?service=search` returns the selected service and its daily records. The API also accepts `from` and `to` in `YYYY-MM-DD` format and `q` for service name search. A comparison is unavailable when the full preceding period falls outside the dataset or has zero traffic.
 
 ## Data handling
 
@@ -30,4 +30,4 @@ One Node.js process serves a static HTML, CSS, and JavaScript dashboard and a sa
 
 ## Verification
 
-Unit tests cover duplicate and collision handling, weighted error rates, and zero-request periods. HTTP integration tests cover the overview, selected and unknown services, and dashboard assets. With more time, add a callout for the service with the largest week-over-week increase in error rate.
+Unit tests cover duplicate and collision handling, weighted error rates, and zero-request periods. HTTP integration tests cover the overview, service filters, date windows, search, the degradation callout, and the supplied dataset’s naming conflict. With more time, show the daily error-rate trend beside the degradation callout.

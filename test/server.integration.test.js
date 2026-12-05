@@ -46,8 +46,52 @@ test('dashboard serves a page with the service filter and its client script', as
   const response = await fetch(base + '/');
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
-  assert.match(await response.text(), /<select id="service"/);
+  const html = await response.text();
+  for (const id of ['service', 'from', 'to', 'query', 'degradation']) {
+    assert.ok(html.includes('id="' + id + '"'));
+  }
   const script = await fetch(base + '/dashboard.js');
   assert.equal(script.status, 200);
   assert.match(script.headers.get('content-type'), /text\/javascript/);
+});
+
+test('date range is inclusive and uses the preceding equal-length period', async t => {
+  const base = await start(t);
+  const response = await fetch(base + '/api/usage?service=search&from=2026-10-29&to=2026-10-30');
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.deepEqual(data.dailyRows.map(row => row.date), ['2026-10-29', '2026-10-30']);
+  assert.deepEqual(data.previousWindow, { from: '2026-10-27', to: '2026-10-28' });
+  assert.equal(data.summary.errors, 18397);
+  assert.equal((await fetch(base + '/api/usage?from=2026-10-30&to=2026-10-29')).status, 400);
+  assert.equal((await fetch(base + '/api/usage?from=2026-10-32&to=2026-10-30')).status, 400);
+});
+
+test('service search is case insensitive and returns an empty result for no match', async t => {
+  const base = await start(t);
+  const data = await (await fetch(base + '/api/usage?q=PAYMENTS')).json();
+  assert.deepEqual(data.serviceRows.map(row => row.service), ['payments-api']);
+  assert.equal(data.summary.errors, data.serviceRows[0].errors);
+  const empty = await (await fetch(base + '/api/usage?q=no-match')).json();
+  assert.deepEqual(empty.serviceRows, []);
+  assert.equal(empty.summary.errorRate, null);
+});
+
+test('overview highlights the largest increase in error rate', async t => {
+  const base = await start(t);
+  const data = await (await fetch(base + '/api/usage')).json();
+  assert.equal(data.degradation.service, 'search');
+  assert.ok(data.degradation.change > 0);
+  assert.equal(data.degradation.change, data.degradation.errorRate - data.degradation.previousErrorRate);
+  const earliest = await (await fetch(base + '/api/usage?from=2026-10-01&to=2026-10-07')).json();
+  assert.equal(earliest.degradation, null);
+  assert.equal(earliest.summary.change, null);
+});
+
+test('date filtering exposes the supplied dataset conflict and missing observation', async t => {
+  const base = await start(t);
+  const data = await (await fetch(base + '/api/usage?from=2026-10-19&to=2026-10-19')).json();
+  assert.equal(data.serviceRows.find(row => row.service === 'payments-api').requests, 95398);
+  assert.ok(data.dataQuality.some(issue => issue.kind === 'conflict' && issue.service === 'payments-api'));
+  assert.ok(data.dataQuality.some(issue => issue.kind === 'missing-observation' && issue.service === 'web-gateway'));
 });

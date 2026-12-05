@@ -9,6 +9,16 @@ function daysBefore(date, days) {
   return day.toISOString().slice(0, 10);
 }
 
+function isDate(value) {
+  const parsed = new Date(value);
+  return /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function rateChange(current, previous) {
+  return current === null || previous === null ? null : current - previous;
+}
+
 function sendJson(response, status, data) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   response.end(JSON.stringify(data));
@@ -25,19 +35,8 @@ export function createApp() {
   const input = JSON.parse(readFileSync(new URL('./service-usage.json', import.meta.url), 'utf8'));
   const { rows, issues } = normalizeUsage(input);
   const services = [...new Set(rows.map(row => row.service))].sort();
-  const to = rows.at(-1).date;
-  const window = { from: daysBefore(to, 6), to };
-  const previousWindow = { from: daysBefore(to, 13), to: daysBefore(to, 7) };
-  const current = rows.filter(row => row.date >= window.from);
-  const previous = rows.filter(row => row.date >= previousWindow.from && row.date <= previousWindow.to);
-  const dataQuality = issues.filter(issue => issue.date >= previousWindow.from && issue.date <= to);
+  const bounds = { from: rows[0].date, to: rows.at(-1).date };
   const observed = new Set(rows.map(row => row.date + '/' + row.service));
-  for (let offset = 0; offset < 14; offset++) {
-    const date = daysBefore(to, offset);
-    for (const service of services) {
-      if (!observed.has(date + '/' + service)) dataQuality.push({ kind: 'missing-observation', date, service });
-    }
-  }
 
   return createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
@@ -53,23 +52,54 @@ export function createApp() {
     if (service !== null && !services.includes(service)) {
       return sendJson(response, 400, { error: 'Unknown service' });
     }
-    const matches = row => service === null || row.service === service;
-    const selectedRows = current.filter(matches);
+    const query = url.searchParams.get('q')?.trim().toLowerCase() ?? '';
+    const to = url.searchParams.get('to') ?? bounds.to;
+    if (!isDate(to) || to < bounds.from || to > bounds.to) {
+      return sendJson(response, 400, { error: 'Choose an end date within the dataset.' });
+    }
+    const defaultStart = daysBefore(to, 6);
+    const from = url.searchParams.get('from') ?? (defaultStart < bounds.from ? bounds.from : defaultStart);
+    if (!isDate(from) || from < bounds.from || from > to) {
+      return sendJson(response, 400, { error: 'Choose a start date within the dataset on or before the end date.' });
+    }
+
+    const window = { from, to };
+    const length = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+    const previousWindow = { from: daysBefore(from, length), to: daysBefore(from, 1) };
+    const hasComparison = previousWindow.from >= bounds.from;
+    const matches = row => (service === null || row.service === service) && (!query || (typeof row.service === 'string' && row.service.includes(query)));
+    const selectedServices = services.filter(id => matches({ service: id }));
+    const selectedRows = rows.filter(row => row.date >= from && row.date <= to && matches(row));
+    const previous = hasComparison
+      ? rows.filter(row => row.date >= previousWindow.from && row.date <= previousWindow.to && matches(row))
+      : [];
     const summary = summarizeUsage(selectedRows);
-    const prior = summarizeUsage(previous.filter(matches));
-    const change = summary.errorRate === null || prior.errorRate === null
-      ? null : summary.errorRate - prior.errorRate;
-    const serviceRows = (service === null ? services : [service]).map(id => ({
-      service: id, ...summarizeUsage(selectedRows.filter(row => row.service === id))
-    })).sort((a, b) => b.errors - a.errors);
+    const change = rateChange(summary.errorRate, summarizeUsage(previous).errorRate);
+    const serviceRows = selectedServices.map(id => {
+      const current = summarizeUsage(selectedRows.filter(row => row.service === id));
+      const previousErrorRate = summarizeUsage(previous.filter(row => row.service === id)).errorRate;
+      return { service: id, ...current, previousErrorRate, change: rateChange(current.errorRate, previousErrorRate) };
+    }).sort((a, b) => b.errors - a.errors);
+    const degradation = serviceRows.reduce((largest, row) =>
+      row.change > (largest?.change ?? 0) ? row : largest, null);
+
+    const qualityStart = hasComparison ? previousWindow.from : from;
+    const dataQuality = issues.filter(issue => issue.date >= qualityStart && issue.date <= to && matches(issue));
+    for (let date = qualityStart; date <= to; date = daysBefore(date, -1)) {
+      for (const id of selectedServices) {
+        if (!observed.has(date + '/' + id)) {
+          dataQuality.push({ kind: 'missing-observation', date, service: id });
+        }
+      }
+    }
     const dailyRows = service === null ? [] : selectedRows.map(row => ({
       date: row.date, service: row.service, region: row.region,
       requests: row.requests, errors: row.errors, p95Ms: row.p95_ms,
       errorRate: summarizeUsage([row]).errorRate
     }));
     sendJson(response, 200, {
-      services, window, previousWindow, summary: { ...summary, change }, serviceRows, dailyRows,
-      dataQuality: dataQuality.filter(matches)
+      services, bounds, window, previousWindow, summary: { ...summary, change },
+      serviceRows, dailyRows, dataQuality, degradation
     });
   });
 }

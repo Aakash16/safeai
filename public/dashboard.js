@@ -1,5 +1,9 @@
 const byId = id => document.getElementById(id);
 const selector = byId('service');
+const form = byId('filters');
+const fromInput = byId('from');
+const toInput = byId('to');
+const queryInput = byId('query');
 const status = byId('status');
 const results = byId('results');
 const integer = new Intl.NumberFormat('en');
@@ -29,14 +33,27 @@ async function loadUsage() {
   status.textContent = 'Loading usage…';
   results.hidden = true;
   const service = selector.value;
-  const query = service ? '?' + new URLSearchParams({ service }) : '';
+  const filters = new URLSearchParams();
+  if (service) filters.set('service', service);
+  if (fromInput.value) filters.set('from', fromInput.value);
+  if (toInput.value) filters.set('to', toInput.value);
+  if (queryInput.value.trim()) filters.set('q', queryInput.value.trim());
   try {
-    const response = await fetch('/api/usage' + query, { signal: controller.signal });
-    if (!response.ok) throw new Error('Usage request failed');
+    const response = await fetch('/api/usage?' + filters, { signal: controller.signal });
     const data = await response.json();
     if (controller.signal.aborted) return;
+    if (!response.ok) {
+      status.textContent = data.error ?? 'Could not load usage. Try again.';
+      return;
+    }
     if (selector.options.length === 1) {
       for (const id of data.services) selector.add(new Option(id, id));
+      for (const input of [fromInput, toInput]) {
+        input.min = data.bounds.from;
+        input.max = data.bounds.to;
+      }
+      fromInput.value = data.window.from;
+      toInput.value = data.window.to;
     }
     byId('period').textContent = data.window.from + ' to ' + data.window.to;
     byId('errors').textContent = integer.format(data.summary.errors);
@@ -45,7 +62,15 @@ async function loadUsage() {
     renderRows(byId('services'), data.serviceRows.map(row => [
       row.service, integer.format(row.requests), integer.format(row.errors), rate(row.errorRate)
     ]));
-    byId('detail').hidden = !service;
+    const callout = byId('degradation');
+    const degradation = data.degradation;
+    callout.hidden = !degradation;
+    if (degradation) {
+      callout.textContent = degradation.service + ' error rate rose from '
+        + rate(degradation.previousErrorRate) + ' to ' + rate(degradation.errorRate)
+        + ' (' + signed.format(degradation.change) + ' pp). Investigate this service first.';
+    }
+    byId('detail').hidden = !service || data.dailyRows.length === 0;
     renderRows(byId('daily'), data.dailyRows.map(row => [
       row.date, row.region, integer.format(row.requests), integer.format(row.errors), rate(row.errorRate),
       row.p95Ms === null ? '—' : integer.format(row.p95Ms) + ' ms'
@@ -56,12 +81,19 @@ async function loadUsage() {
       item.textContent = [issue.date, issue.service, notes[issue.kind]].filter(Boolean).join(' · ');
       return item;
     }));
-    status.textContent = '';
-    results.hidden = false;
+    const hasResults = data.serviceRows.length > 0;
+    status.textContent = hasResults ? '' : 'No services match the filters.';
+    results.hidden = !hasResults;
   } catch {
     if (!controller.signal.aborted) status.textContent = 'Could not load usage. Refresh to retry.';
   }
 }
 
-selector.addEventListener('change', loadUsage);
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  loadUsage();
+});
+selector.addEventListener('change', () => {
+  if (form.reportValidity()) loadUsage();
+});
 loadUsage();
