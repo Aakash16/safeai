@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { normalizeUsage, summarizeUsage } from './usage.js';
+import { compareLatency, normalizeUsage, summarizeUsage } from './usage.js';
 
 const MIN_DEGRADATION_PP = 0.25;
 
@@ -78,11 +78,20 @@ export function createApp() {
       : [];
     const summary = summarizeUsage(selectedRows);
     const change = rateChange(summary.errorRate, summarizeUsage(previous).errorRate);
+    let worstLatency = null;
     const serviceRows = selectedServices.map(id => {
-      const current = summarizeUsage(selectedRows.filter(row => row.service === id));
-      const previousErrorRate = summarizeUsage(previous.filter(row => row.service === id)).errorRate;
+      const currentServiceRows = selectedRows.filter(row => row.service === id);
+      const previousServiceRows = previous.filter(row => row.service === id);
+      const current = summarizeUsage(currentServiceRows);
+      const previousErrorRate = summarizeUsage(previousServiceRows).errorRate;
+      const latency = compareLatency(currentServiceRows, previousServiceRows);
+      if (latency && latency.relativeRise > (worstLatency?.relativeRise ?? 0)) {
+        worstLatency = { service: id, ...latency };
+      }
       return { service: id, ...current, previousErrorRate, change: rateChange(current.errorRate, previousErrorRate) };
     }).sort((a, b) => (b.errors ?? -1) - (a.errors ?? -1));
+    const topService = serviceRows[0];
+    const topFailedService = topService?.errors > 0 ? topService.service : null;
     const degradation = serviceRows.reduce((largest, row) =>
       row.change >= MIN_DEGRADATION_PP && row.change > (largest?.change ?? 0)
         ? row : largest, null);
@@ -102,7 +111,7 @@ export function createApp() {
       errorRate: summarizeUsage([row]).errorRate
     }));
     sendJson(response, 200, {
-      services, bounds, window, previousWindow, summary: { ...summary, change },
+      services, bounds, window, previousWindow, summary: { ...summary, change, topFailedService, worstLatency },
       serviceRows, dailyRows, dataQuality, degradation
     });
   });

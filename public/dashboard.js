@@ -59,7 +59,18 @@ async function loadUsage() {
     byId('period').textContent = data.window.from + ' to ' + data.window.to;
     byId('errors').textContent = count(data.summary.errors);
     byId('rate').textContent = rate(data.summary.errorRate);
-    byId('change').textContent = data.summary.change === null ? '—' : signed.format(data.summary.change) + ' pp';
+    byId('change').textContent = 'Vs. previous period · ' +
+      (data.summary.change === null ? '—' : signed.format(data.summary.change) + ' pp');
+    const topFailed = byId('top-failed');
+    topFailed.hidden = !data.summary.topFailedService;
+    topFailed.textContent = data.summary.topFailedService ? 'Most failures · ' + data.summary.topFailedService : '';
+    const latency = data.summary.worstLatency;
+    byId('latency').textContent = latency
+      ? integer.format(latency.beforeMs) + ' -> ' + integer.format(latency.afterMs) + ' ms'
+      : '—';
+    const latencyService = byId('latency-service');
+    latencyService.hidden = !latency;
+    latencyService.textContent = latency?.service ?? '';
     renderRows(byId('services'), data.serviceRows.map(row => [
       row.service, count(row.requests), count(row.errors), rate(row.errorRate)
     ]));

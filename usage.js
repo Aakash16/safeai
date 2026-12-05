@@ -67,3 +67,18 @@ export function summarizeUsage(rows) {
   }
   return { requests, errors, errorRate: requests ? 100 * errors / requests : null };
 }
+
+function medianDailyP95(rows) {
+  const values = rows.map(row => row.p95_ms).filter(Number.isFinite).sort((a, b) => a - b);
+  if (!values.length) return null;
+  const middle = Math.floor(values.length / 2);
+  return values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
+}
+
+export function compareLatency(current, previous) {
+  const beforeMs = medianDailyP95(previous);
+  const afterMs = medianDailyP95(current);
+  if (beforeMs === null || beforeMs <= 0 || afterMs === null) return null;
+
+  return { beforeMs, afterMs, relativeRise: (afterMs - beforeMs) / beforeMs };
+}

@@ -18,6 +18,7 @@
   dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
   dl div, .table-wrap { background: white; border: 1px solid #d6dee9; border-radius: .65rem; }
   dl div { padding: 1rem; }
+  dd.card-detail { font-size: .9rem; font-weight: 400; }
   dd { margin: .25rem 0 0; font-size: 1.75rem; font-weight: 650; }
   .table-wrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
@@ -42,9 +43,9 @@
   <div id="results" hidden>
     <p id="degradation" hidden></p>
     <dl>
-      <div><dt>Failed requests</dt><dd id="errors"></dd></div>
-      <div><dt>Error rate</dt><dd id="rate"></dd></div>
-      <div><dt>Change vs. previous period</dt><dd id="change"></dd></div>
+      <div><dt>Error rate</dt><dd id="rate"></dd><dd id="change" class="card-detail"></dd></div>
+      <div><dt>Failed requests</dt><dd id="errors"></dd><dd id="top-failed" class="card-detail"></dd></div>
+      <div><dt>Worst latency</dt><dd id="latency"></dd><dd id="latency-service" class="card-detail"></dd></div>
     </dl>
     <h2>Services by failed requests</h2>
     <div class="table-wrap"><table>

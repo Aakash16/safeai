@@ -127,3 +127,24 @@ test('missing observations leave request and failure counts unavailable', async 
   assert.equal(selected.summary.errors, null);
   assert.deepEqual(selected.dailyRows, []);
 });
+
+test('summary identifies the services with the most failures and worst latency rise', async t => {
+  const base = await start(t);
+  const data = await (await fetch(base + '/api/usage')).json();
+  assert.equal(data.summary.topFailedService, 'search');
+  assert.deepEqual(data.summary.worstLatency, {
+    service: 'search', beforeMs: 264, afterMs: 1102, relativeRise: (1102 - 264) / 264
+  });
+});
+
+test('latency comparison ignores null observations and needs a prior period', async t => {
+  const base = await start(t);
+  const filtered = await (await fetch(base + '/api/usage?service=media-resize&from=2026-10-05&to=2026-10-06')).json();
+  assert.deepEqual(filtered.summary.worstLatency, {
+    service: 'media-resize', beforeMs: 388.5, afterMs: 436, relativeRise: (436 - 388.5) / 388.5
+  });
+  const missing = await (await fetch(base + '/api/usage?service=media-resize&from=2026-10-05&to=2026-10-05')).json();
+  assert.equal(missing.summary.worstLatency, null);
+  const first = await (await fetch(base + '/api/usage?from=2026-10-01&to=2026-10-01')).json();
+  assert.equal(first.summary.worstLatency, null);
+});
