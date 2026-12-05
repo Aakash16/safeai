@@ -1,11 +1,4 @@
 const byId = id => document.getElementById(id);
-const selector = byId('service');
-const form = byId('filters');
-const fromInput = byId('from');
-const toInput = byId('to');
-const queryInput = byId('query');
-const status = byId('status');
-const results = byId('results');
 const integer = new Intl.NumberFormat('en');
 const signed = new Intl.NumberFormat('en', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const count = value => value === null ? '—' : integer.format(value);
@@ -17,8 +10,6 @@ const notes = {
   'negative-cost': 'Negative cost recorded',
   'missing-observation': 'Missing observation'
 };
-let activeRequest;
-
 function renderRows(target, rows) {
   target.replaceChildren(...rows.map(values => {
     const row = document.createElement('tr');
@@ -27,85 +18,129 @@ function renderRows(target, rows) {
   }));
 }
 
-async function loadUsage() {
-  activeRequest?.abort();
-  const controller = new AbortController();
-  activeRequest = controller;
-  status.textContent = 'Loading usage…';
-  results.hidden = true;
-  const service = selector.value;
-  const filters = new URLSearchParams();
-  if (service) filters.set('service', service);
-  if (fromInput.value) filters.set('from', fromInput.value);
-  if (toInput.value) filters.set('to', toInput.value);
-  if (queryInput.value.trim()) filters.set('q', queryInput.value.trim());
-  try {
-    const response = await fetch('/api/usage?' + filters, { signal: controller.signal });
-    const data = await response.json();
-    if (controller.signal.aborted) return;
-    if (!response.ok) {
-      status.textContent = data.error ?? 'Could not load usage. Try again.';
-      return;
-    }
-    if (selector.options.length === 1) {
-      for (const id of data.services) selector.add(new Option(id, id));
-      for (const input of [fromInput, toInput]) {
-        input.min = data.bounds.from;
-        input.max = data.bounds.to;
+/** Owns filter state, the active request, and rendering for the dashboard. */
+class Dashboard {
+  #selector = byId('service');
+  #form = byId('filters');
+  #from = byId('from');
+  #to = byId('to');
+  #query = byId('query');
+  #status = byId('status');
+  #results = byId('results');
+  #activeRequest;
+
+  start() {
+    this.#form.addEventListener('submit', event => {
+      event.preventDefault();
+      this.#load();
+    });
+    this.#selector.addEventListener('change', () => {
+      if (this.#form.reportValidity()) this.#load();
+    });
+    this.#load();
+  }
+
+  #filters() {
+    const filters = new URLSearchParams();
+    if (this.#selector.value) filters.set('service', this.#selector.value);
+    if (this.#from.value) filters.set('from', this.#from.value);
+    if (this.#to.value) filters.set('to', this.#to.value);
+    if (this.#query.value.trim()) filters.set('q', this.#query.value.trim());
+    return filters;
+  }
+
+  async #load() {
+    // Only the latest request may update the page after filters change.
+    this.#activeRequest?.abort();
+    const controller = new AbortController();
+    this.#activeRequest = controller;
+    this.#status.textContent = 'Loading usage…';
+    this.#results.hidden = true;
+    const filters = this.#filters();
+    try {
+      const response = await fetch('/api/usage?' + filters, { signal: controller.signal });
+      const data = await response.json();
+      if (controller.signal.aborted) return;
+      if (!response.ok) {
+        this.#status.textContent = data.error ?? 'Could not load usage. Try again.';
+        return;
       }
-      fromInput.value = data.window.from;
-      toInput.value = data.window.to;
+      this.#initializeFilters(data);
+      this.#render(data, filters.has('service'));
+    } catch {
+      if (!controller.signal.aborted) this.#status.textContent = 'Could not load usage. Refresh to retry.';
     }
+  }
+
+  #initializeFilters({ services, bounds, window }) {
+    if (this.#selector.options.length > 1) return;
+    for (const id of services) this.#selector.add(new Option(id, id));
+    for (const input of [this.#from, this.#to]) {
+      input.min = bounds.from;
+      input.max = bounds.to;
+    }
+    this.#from.value = window.from;
+    this.#to.value = window.to;
+  }
+
+  #render(data, serviceSelected) {
     byId('period').textContent = data.window.from + ' to ' + data.window.to;
-    byId('errors').textContent = count(data.summary.errors);
-    byId('rate').textContent = rate(data.summary.errorRate);
+    this.#renderSummary(data.summary);
+    this.#renderDegradation(data.degradation);
+    this.#renderTables(data, serviceSelected);
+    this.#renderQuality(data.dataQuality);
+    const hasResults = data.serviceRows.length > 0;
+    this.#status.textContent = hasResults ? '' : 'No services match the filters. Try a different search.';
+    this.#results.hidden = !hasResults;
+  }
+
+  #renderSummary(summary) {
+    byId('errors').textContent = count(summary.errors);
+    byId('rate').textContent = rate(summary.errorRate);
     byId('change').textContent = 'Vs. previous period · ' +
-      (data.summary.change === null ? '—' : signed.format(data.summary.change) + ' pp');
+      (summary.change === null ? '—' : signed.format(summary.change) + ' pp');
     const topFailed = byId('top-failed');
-    topFailed.hidden = !data.summary.topFailedService;
-    topFailed.textContent = data.summary.topFailedService ? 'Most failures · ' + data.summary.topFailedService : '';
-    const latency = data.summary.worstLatency;
+    topFailed.hidden = !summary.topFailedService;
+    topFailed.textContent = summary.topFailedService ? 'Most failures · ' + summary.topFailedService : '';
+    const latency = summary.worstLatency;
     byId('latency').textContent = latency
       ? integer.format(latency.beforeMs) + ' -> ' + integer.format(latency.afterMs) + ' ms'
       : '—';
     const latencyService = byId('latency-service');
     latencyService.hidden = !latency;
     latencyService.textContent = latency?.service ?? '';
-    renderRows(byId('services'), data.serviceRows.map(row => [
+  }
+
+  #renderDegradation(degradation) {
+    const callout = byId('degradation');
+    callout.hidden = !degradation;
+    if (!degradation) return;
+    callout.textContent = degradation.service + ' error rate rose from '
+      + rate(degradation.previousErrorRate) + ' to ' + rate(degradation.errorRate)
+      + ' (' + signed.format(degradation.change) + ' pp). Investigate this service first.';
+  }
+
+  #renderTables({ serviceRows, dailyRows }, serviceSelected) {
+    renderRows(byId('services'), serviceRows.map(row => [
       row.service, count(row.requests), count(row.errors), rate(row.errorRate)
     ]));
-    const callout = byId('degradation');
-    const degradation = data.degradation;
-    callout.hidden = !degradation;
-    if (degradation) {
-      callout.textContent = degradation.service + ' error rate rose from '
-        + rate(degradation.previousErrorRate) + ' to ' + rate(degradation.errorRate)
-        + ' (' + signed.format(degradation.change) + ' pp). Investigate this service first.';
-    }
-    byId('detail').hidden = !service || data.dailyRows.length === 0;
-    renderRows(byId('daily'), data.dailyRows.map(row => [
+    byId('detail').hidden = !serviceSelected || serviceRows.length === 0;
+    byId('no-daily').hidden = dailyRows.length > 0;
+    byId('daily').closest('.table-wrap').hidden = dailyRows.length === 0;
+    renderRows(byId('daily'), dailyRows.map(row => [
       row.date, row.region, count(row.requests), count(row.errors), rate(row.errorRate),
       row.p95Ms === null ? '—' : integer.format(row.p95Ms) + ' ms'
     ]));
-    byId('quality').hidden = !data.dataQuality.length;
-    byId('issues').replaceChildren(...data.dataQuality.map(issue => {
+  }
+
+  #renderQuality(issues) {
+    byId('quality').hidden = !issues.length;
+    byId('issues').replaceChildren(...issues.map(issue => {
       const item = document.createElement('li');
       item.textContent = [issue.date, issue.service, notes[issue.kind]].filter(Boolean).join(' · ');
       return item;
     }));
-    const hasResults = data.serviceRows.length > 0;
-    status.textContent = hasResults ? '' : 'No services match the filters.';
-    results.hidden = !hasResults;
-  } catch {
-    if (!controller.signal.aborted) status.textContent = 'Could not load usage. Refresh to retry.';
   }
 }
 
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  loadUsage();
-});
-selector.addEventListener('change', () => {
-  if (form.reportValidity()) loadUsage();
-});
-loadUsage();
+new Dashboard().start();

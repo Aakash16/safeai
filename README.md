@@ -37,7 +37,29 @@ The latency comparison divides the change in median daily p95 by the previous me
 
 ## Architecture
 
-One Node.js process serves a static HTML, CSS, and JavaScript dashboard and a same-origin JSON API. It loads and normalizes the bundled dataset at startup. `GET /api/usage` returns the overview and `GET /api/usage?service=search` returns the selected service and its daily records. The API also accepts `from` and `to` in `YYYY-MM-DD` format and `q` for service name search. A comparison is unavailable when the full preceding period falls outside the dataset or has zero traffic.
+One Node.js process serves the dashboard and its same-origin JSON API. The server reads the static dataset once at startup. Filter changes send a new request to the API, and the browser cancels superseded requests so stale results cannot overwrite newer ones.
+
+| File | Responsibility |
+| --- | --- |
+| `server.js` | HTTP routing, static assets, and JSON responses |
+| `usage-report.js` | `UsageReport` owns the normalized snapshot and builds date windows, rankings, comparisons, and data quality notes |
+| `usage.js` | Pure functions for normalization, weighted error rates, and latency medians |
+| `public/index.html` | Dashboard markup, responsive layout, and light-theme tokens |
+| `public/dashboard.js` | `Dashboard` owns filter events, request cancellation, and rendering for cards, tables, and data quality notes |
+
+### API
+
+`GET /api/usage` returns the default overview. Query parameters can be combined.
+
+| Parameter | Meaning |
+| --- | --- |
+| `service` | Exact service ID. Adds daily observations for that service. |
+| `from`, `to` | Inclusive dataset dates in `YYYY-MM-DD` format. |
+| `q` | Case-insensitive substring match on service names. |
+
+For example, use `/api/usage?service=search&from=2026-10-29&to=2026-10-30`.
+
+Unknown service IDs and invalid dates return HTTP 400 with a JSON error message. Missing counts and unavailable comparisons use `null`, displayed as `—` in the dashboard. The comparison uses the preceding equal-length period when it fits inside the dataset.
 
 ## Data handling
 

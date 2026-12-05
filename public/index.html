@@ -65,6 +65,21 @@
     font: 400 .875rem/1.25 var(--sans);
   }
   select, input { width: 100%; }
+  .select-control { position: relative; min-width: 0; }
+  .select-control select { appearance: none; padding-inline-end: 2rem; }
+  .select-control::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: .9rem;
+    inset-block-start: 50%;
+    width: .45rem;
+    height: .45rem;
+    border: solid var(--ink2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+  #no-daily { color: var(--ink2); font-size: .875rem; }
   button { padding-inline: .9rem; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 650; cursor: pointer; }
   button:hover { box-shadow: 0 0 0 3px var(--soft-line); }
   :where(select, input, button, summary, .table-wrap):focus-visible {
@@ -138,7 +153,7 @@
   <h1>Service reliability</h1>
   <p id="period"></p>
   <form id="filters">
-    <label>Service <select id="service"><option value="">All services</option></select></label>
+    <label for="service">Service <span class="select-control"><select id="service"><option value="">All services</option></select></span></label>
     <label>From <input type="date" id="from" required></label>
     <label>To <input type="date" id="to" required></label>
     <label>Search service names <input type="search" id="query"></label>
@@ -159,6 +174,7 @@
     </table></div>
     <section id="detail" hidden>
       <h2>Daily breakdown</h2>
+      <p id="no-daily" hidden>No daily observations for this service in the selected period.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Daily breakdown"><table>
         <thead><tr><th scope="col">Date</th><th scope="col">Region</th><th scope="col">Requests</th><th scope="col">Failed requests</th><th scope="col">Error rate</th><th scope="col">p95 latency</th></tr></thead>
         <tbody id="daily"></tbody>
