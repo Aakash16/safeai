@@ -35,6 +35,26 @@ The default view covers all services for the seven calendar days ending on the l
 
 The latency comparison divides the change in median daily p95 by the previous median. It ignores missing p95 values and shows `—` when no matching service has a positive rise with values in both periods and a nonzero baseline.
 
+## Screenshots and use cases
+
+### Triage the week across all services
+
+Start with the default seven-day overview. The service ranking shows where failures are concentrated. The alert identifies `search`, whose error rate rose from 0.84% to 2.70%.
+
+![Weekly overview with the error-rate alert, summary cards, and ranked service table](docs/screenshots/weekly-overview.jpg)
+
+### Investigate a single service
+
+Select `search` to see its daily requests, failures, error rate, and p95 latency. The latency card compares median daily p95 across the two periods, from 264 ms to 1,102 ms.
+
+![Search service detail with the latency comparison and daily breakdown](docs/screenshots/service-investigation.jpg)
+
+### Check a gap before interpreting the numbers
+
+Select `web-gateway` and set both dates to October 19, 2026. The dashboard shows unavailable counts and lists the missing observation under Data quality notes.
+
+![Web-gateway with unavailable counts and an expanded missing-observation note](docs/screenshots/missing-observation.jpg)
+
 ## Architecture
 
 Browser code and assets live in `ui/`. The HTTP server, bundled dataset, and report logic live in `backend/`. One Node.js process serves the dashboard and its same-origin JSON API. The server reads the static dataset once at startup. Filter changes send a new request to the API, and the browser cancels superseded requests so stale results cannot overwrite newer ones.
