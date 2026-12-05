@@ -15,6 +15,13 @@ function sendJson(response, status, data) {
 }
 
 export function createApp() {
+  const assets = new Map([
+    ['/', { file: 'index.html', type: 'text/html' }],
+    ['/dashboard.js', { file: 'dashboard.js', type: 'text/javascript' }]
+  ].map(([route, { file, type }]) => [route, {
+    body: readFileSync(new URL('./public/' + file, import.meta.url)),
+    type
+  }]));
   const input = JSON.parse(readFileSync(new URL('./service-usage.json', import.meta.url), 'utf8'));
   const { rows, issues } = normalizeUsage(input);
   const services = [...new Set(rows.map(row => row.service))].sort();
@@ -34,6 +41,11 @@ export function createApp() {
 
   return createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
+    const asset = assets.get(url.pathname);
+    if (request.method === 'GET' && asset) {
+      response.writeHead(200, { 'Content-Type': asset.type + '; charset=utf-8' });
+      return response.end(asset.body);
+    }
     if (request.method !== 'GET' || url.pathname !== '/api/usage') {
       return response.writeHead(404).end();
     }
@@ -65,6 +77,6 @@ export function createApp() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT ?? 3000);
   const server = createApp().listen(port, '127.0.0.1', () => {
-    console.log('Usage API at http://127.0.0.1:' + server.address().port);
+    console.log('Dashboard at http://127.0.0.1:' + server.address().port);
   });
 }

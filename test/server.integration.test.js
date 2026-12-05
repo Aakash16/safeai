@@ -40,3 +40,14 @@ test('unknown service returns a client error', async t => {
   const response = await fetch(base + '/api/usage?service=unknown');
   assert.equal(response.status, 400);
 });
+
+test('dashboard serves a page with the service filter and its client script', async t => {
+  const base = await start(t);
+  const response = await fetch(base + '/');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  assert.match(await response.text(), /<select id="service"/);
+  const script = await fetch(base + '/dashboard.js');
+  assert.equal(script.status, 200);
+  assert.match(script.headers.get('content-type'), /text\/javascript/);
+});

@@ -4,7 +4,7 @@ A take-home project for an operations lead reviewing 30 days of usage across eig
 
 ## Run locally
 
-With Node.js 22 or later, run `npm start` and open http://127.0.0.1:3000/api/usage. Run `npm test` for the unit and HTTP integration suites. No dependency installation is required.
+With Node.js 22 or later, run `npm start` and open http://127.0.0.1:3000. Run `npm test` for the unit and HTTP integration suites. No dependency installation is required.
 
 ## Dashboard
 
@@ -18,7 +18,7 @@ The default view covers all services for the seven calendar days ending on the l
 
 ## Architecture
 
-One Node.js process serves a JSON API. The planned dashboard will use the same origin. It loads and normalizes the bundled dataset at startup. `GET /api/usage` returns the overview and `GET /api/usage?service=search` returns the selected service and its daily records.
+One Node.js process serves a static HTML, CSS, and JavaScript dashboard and a same-origin JSON API. It loads and normalizes the bundled dataset at startup. `GET /api/usage` returns the overview and `GET /api/usage?service=search` returns the selected service and its daily records.
 
 ## Data handling
 
@@ -30,4 +30,4 @@ One Node.js process serves a JSON API. The planned dashboard will use the same o
 
 ## Verification
 
-Unit tests cover duplicate and collision handling, weighted error rates, and zero-request periods. HTTP integration tests cover the overview and selected and unknown services. With more time, add a callout for the service with the largest week-over-week increase in error rate.
+Unit tests cover duplicate and collision handling, weighted error rates, and zero-request periods. HTTP integration tests cover the overview, selected and unknown services, and dashboard assets. With more time, add a callout for the service with the largest week-over-week increase in error rate.

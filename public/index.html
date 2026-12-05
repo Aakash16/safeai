@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service reliability</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f5f7fa; color: #17253a; font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 68rem; margin: auto; padding: 2rem 1rem; }
+  h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.8rem); }
+  h2 { font-size: 1.2rem; }
+  select { margin-left: .5rem; padding: .45rem; font: inherit; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
+  dl div, .table-wrap { background: white; border: 1px solid #d6dee9; border-radius: .65rem; }
+  dl div { padding: 1rem; }
+  dd { margin: .25rem 0 0; font-size: 1.75rem; font-weight: 650; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: .65rem .9rem; text-align: right; border-bottom: 1px solid #d6dee9; }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr:last-child td { border-bottom: 0; }
+</style>
+<script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+<main>
+  <h1>Service reliability</h1>
+  <p id="period"></p>
+  <label>Service <select id="service"><option value="">All services</option></select></label>
+  <p id="status" role="status">Loading usage…</p>
+  <div id="results" hidden>
+    <dl>
+      <div><dt>Failed requests</dt><dd id="errors"></dd></div>
+      <div><dt>Error rate</dt><dd id="rate"></dd></div>
+      <div><dt>Change vs. previous week</dt><dd id="change"></dd></div>
+    </dl>
+    <h2>Services by failed requests</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Service</th><th scope="col">Requests</th><th scope="col">Failed requests</th><th scope="col">Error rate</th></tr></thead>
+      <tbody id="services"></tbody>
+    </table></div>
+    <section id="detail" hidden>
+      <h2>Daily breakdown</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Date</th><th scope="col">Region</th><th scope="col">Requests</th><th scope="col">Failed requests</th><th scope="col">Error rate</th><th scope="col">p95 latency</th></tr></thead>
+        <tbody id="daily"></tbody>
+      </table></div>
+    </section>
+    <details id="quality" hidden>
+      <summary>Data quality notes</summary>
+      <ul id="issues"></ul>
+    </details>
+  </div>
+</main>
+</body>
+</html>
