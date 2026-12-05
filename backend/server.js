@@ -16,7 +16,7 @@ export function createApp() {
     ['/fonts/GeistMono.woff2', { file: 'fonts/GeistMono.woff2', type: 'font/woff2' }],
     ['/fonts/OFL.txt', { file: 'fonts/OFL.txt', type: 'text/plain' }]
   ].map(([route, { file, type }]) => [route, {
-    body: readFileSync(new URL('./public/' + file, import.meta.url)),
+    body: readFileSync(new URL('../ui/' + file, import.meta.url)),
     type: type.startsWith('text/') ? type + '; charset=utf-8' : type
   }]));
   const input = JSON.parse(readFileSync(new URL('./service-usage.json', import.meta.url), 'utf8'));

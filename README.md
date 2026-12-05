@@ -6,7 +6,7 @@ A take-home project for an operations lead reviewing 30 days of usage across eig
 
 - Node.js 22.1.0 or later using the built-in HTTP server and WHATWG URL API
 - Plain HTML, CSS, and browser JavaScript
-- Self-hosted [Geist 1.9.2](https://www.npmjs.com/package/geist/v/1.9.2) variable fonts under the [SIL Open Font License](public/fonts/OFL.txt)
+- Self-hosted [Geist 1.9.2](https://www.npmjs.com/package/geist/v/1.9.2) variable fonts under the [SIL Open Font License](ui/fonts/OFL.txt)
 - Bundled JSON dataset loaded into memory at startup
 - Node’s built-in test runner for unit and HTTP integration tests
 
@@ -20,7 +20,7 @@ A take-home project for an operations lead reviewing 30 days of usage across eig
    cd safeai
    ```
 
-3. Run `npm start` and open [the local dashboard](http://127.0.0.1:3000). The app has no external dependencies to install.
+3. Run `./scripts/run-local.sh` or `npm start`, then open [the local dashboard](http://127.0.0.1:3000). There are no external dependencies to install. Set `PORT` before either command to use a different port, for example `PORT=3100 npm start`.
 4. Run `npm test` from the project directory to run the test suite.
 
 ## Dashboard
@@ -37,15 +37,16 @@ The latency comparison divides the change in median daily p95 by the previous me
 
 ## Architecture
 
-One Node.js process serves the dashboard and its same-origin JSON API. The server reads the static dataset once at startup. Filter changes send a new request to the API, and the browser cancels superseded requests so stale results cannot overwrite newer ones.
+Browser code and assets live in `ui/`. The HTTP server, bundled dataset, and report logic live in `backend/`. One Node.js process serves the dashboard and its same-origin JSON API. The server reads the static dataset once at startup. Filter changes send a new request to the API, and the browser cancels superseded requests so stale results cannot overwrite newer ones.
 
 | File | Responsibility |
 | --- | --- |
-| `server.js` | HTTP routing, static assets, and JSON responses |
-| `usage-report.js` | `UsageReport` owns the normalized snapshot and builds date windows, rankings, comparisons, and data quality notes |
-| `usage.js` | Pure functions for normalization, weighted error rates, and latency medians |
-| `public/index.html` | Dashboard markup, responsive layout, and light-theme tokens |
-| `public/dashboard.js` | `Dashboard` owns filter events, request cancellation, and rendering for cards, tables, and data quality notes |
+| `backend/server.js` | HTTP routing, static assets, and JSON responses |
+| `backend/usage-report.js` | `UsageReport` owns the normalized snapshot and builds date windows, rankings, comparisons, and data quality notes |
+| `backend/usage.js` | Pure functions for normalization, weighted error rates, and latency medians |
+| `ui/index.html` | Dashboard markup, responsive layout, and light-theme tokens |
+| `ui/dashboard.js` | `Dashboard` owns filter events, request cancellation, and rendering for cards, tables, and data quality notes |
+| `scripts/run-local.sh` | Starts the backend and UI together from any working directory |
 
 ### API
 

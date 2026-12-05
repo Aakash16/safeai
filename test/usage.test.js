@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeUsage, summarizeUsage } from '../usage.js';
+import { normalizeUsage, summarizeUsage } from '../backend/usage.js';
 
 const payment = {
   date: '2026-10-19', service: 'payments-api', region: 'ap-south-1',

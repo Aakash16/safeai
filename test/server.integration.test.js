@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createApp } from '../server.js';
+import { createApp } from '../backend/server.js';
 
 async function start(t) {
   const server = createApp().listen(0, '127.0.0.1');
