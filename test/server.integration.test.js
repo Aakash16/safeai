@@ -106,3 +106,10 @@ test('malformed request target returns 400 and the server stays available', asyn
   assert.equal(healthy.status, 200);
   await healthy.json();
 });
+
+test('a positive change below 0.25 percentage points does not trigger a callout', async t => {
+  const base = await start(t);
+  const data = await (await fetch(base + '/api/usage?service=auth-api')).json();
+  assert.ok(data.summary.change > 0 && data.summary.change < 0.25);
+  assert.equal(data.degradation, null);
+});

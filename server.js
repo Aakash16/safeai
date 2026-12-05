@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { normalizeUsage, summarizeUsage } from './usage.js';
 
+const MIN_DEGRADATION_PP = 0.25;
+
 function daysBefore(date, days) {
   const day = new Date(date);
   day.setUTCDate(day.getUTCDate() - days);
@@ -82,7 +84,8 @@ export function createApp() {
       return { service: id, ...current, previousErrorRate, change: rateChange(current.errorRate, previousErrorRate) };
     }).sort((a, b) => b.errors - a.errors);
     const degradation = serviceRows.reduce((largest, row) =>
-      row.change > (largest?.change ?? 0) ? row : largest, null);
+      row.change >= MIN_DEGRADATION_PP && row.change > (largest?.change ?? 0)
+        ? row : largest, null);
 
     const qualityStart = hasComparison ? previousWindow.from : from;
     const dataQuality = issues.filter(issue => issue.date >= qualityStart && issue.date <= to && matches(issue));

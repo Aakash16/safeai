@@ -8,7 +8,7 @@ With Node.js 22 or later, run `npm start` and open http://127.0.0.1:3000. Run `n
 
 ## Dashboard
 
-The default view covers all services for the seven calendar days ending on the latest date in the [supplied dataset](https://hiring.safeai.global/datasets/service-usage.json). A service selector scopes the summary and reveals daily detail. Use the inclusive date range and case-insensitive service name search to narrow the view. The service table ranks services by failed requests. A callout highlights the service with the largest increase in error rate among matching services.
+The default view covers all services for the seven calendar days ending on the latest date in the [supplied dataset](https://hiring.safeai.global/datasets/service-usage.json). A service selector scopes the summary and reveals daily detail. Use the inclusive date range and case-insensitive service name search to narrow the view. The service table ranks services by failed requests. A callout highlights the largest increase in error rate among matching services when it reaches at least 0.25 percentage points.
 
 | Metric | Calculation |
 | --- | --- |
