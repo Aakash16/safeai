@@ -6,6 +6,7 @@ A take-home project for an operations lead reviewing 30 days of usage across eig
 
 - Node.js 22.1.0 or later using the built-in HTTP server and WHATWG URL API
 - Plain HTML, CSS, and browser JavaScript
+- Self-hosted [Geist 1.9.2](https://www.npmjs.com/package/geist/v/1.9.2) variable fonts under the [SIL Open Font License](public/fonts/OFL.txt)
 - Bundled JSON dataset loaded into memory at startup
 - Node’s built-in test runner for unit and HTTP integration tests
 

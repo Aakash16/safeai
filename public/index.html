@@ -5,26 +5,131 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Service reliability</title>
 <style>
+  @font-face {
+    font-family: Geist;
+    src: url("/fonts/Geist.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Geist Mono";
+    src: url("/fonts/GeistMono.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: light;
+    --bg: #fafafa; --surface: #fff; --surface-2: #f4f4f5;
+    --line: #e4e4e7; --line-strong: #d0d0d6;
+    --ink: #09090b; --ink2: #52525b; --ink3: #8a8a94;
+    --accent: #0a7d57; --accent-ink: #fff;
+    --soft: #0a7d5714; --soft-line: #0a7d5759;
+    --warn: #b45309; --warn-soft: #b453091a;
+    --shadow: 0 1px 2px #09090b0a, 0 12px 32px -16px #09090b2e;
+    --sans: Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
+  }
+
   * { box-sizing: border-box; }
-  body { margin: 0; background: #f5f7fa; color: #17253a; font: 1rem/1.5 system-ui, sans-serif; }
-  main { max-width: 68rem; margin: auto; padding: 2rem 1rem; }
-  h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.8rem); }
-  h2 { font-size: 1.2rem; }
-  form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
-  form label { display: grid; gap: .25rem; }
-  select, input, button { padding: .45rem; font: inherit; }
-  button { cursor: pointer; }
-  #degradation { padding: .75rem 1rem; background: #fff2d9; border-left: .25rem solid #95600f; }
-  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; }
-  dl div, .table-wrap { background: white; border: 1px solid #d6dee9; border-radius: .65rem; }
-  dl div { padding: 1rem; }
-  dd.card-detail { font-size: .9rem; font-weight: 400; }
-  dd { margin: .25rem 0 0; font-size: 1.75rem; font-weight: 650; }
-  .table-wrap { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  th, td { padding: .65rem .9rem; text-align: right; border-bottom: 1px solid #d6dee9; }
-  th:first-child, td:first-child { text-align: left; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 var(--sans); }
+  main { max-width: 73rem; margin: auto; padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2.5rem); }
+  h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.05em; }
+  h2 { margin: 1.75rem 0 .75rem; font-size: 1.125rem; letter-spacing: -.025em; }
+  #period { margin: .65rem 0 1.5rem; color: var(--ink2); font: .8125rem/1.5 var(--mono); }
+  #period:empty, #status:empty { display: none; }
+  #status { margin: 1rem 0; color: var(--ink2); }
+
+  form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.55fr) auto;
+    align-items: end;
+    gap: .75rem;
+    padding: 1rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+  }
+  form label { display: grid; min-width: 0; gap: .35rem; color: var(--ink2); font-size: .8125rem; font-weight: 600; }
+  select, input, button {
+    min-width: 0;
+    min-height: 2.625rem;
+    padding: .45rem .65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font: 400 .875rem/1.25 var(--sans);
+  }
+  select, input { width: 100%; }
+  button { padding-inline: .9rem; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 650; cursor: pointer; }
+  button:hover { box-shadow: 0 0 0 3px var(--soft-line); }
+  :where(select, input, button, summary, .table-wrap):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  #degradation {
+    margin: 1rem 0 0;
+    padding: .75rem 1rem;
+    background: var(--warn-soft);
+    border-inline-start: 3px solid var(--warn);
+    color: var(--warn);
+    border-radius: var(--r-sm);
+    font-size: .875rem;
+    font-weight: 550;
+  }
+  dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; margin: 1rem 0 0; }
+  dl div {
+    min-width: 0;
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow);
+  }
+  dl div:first-child { background: var(--soft); border-color: var(--soft-line); }
+  dt { color: var(--ink2); font-size: .8125rem; font-weight: 650; }
+  dd { margin: .45rem 0 0; font: 600 clamp(1.125rem, 2.8vw, 2rem)/1.2 var(--mono); overflow-wrap: anywhere; }
+  dd.card-detail { margin-top: .55rem; color: var(--ink2); font: .8125rem/1.4 var(--sans); }
+
+  #top-failed:not([hidden]), #latency-service:not([hidden]) {
+    display: inline-block;
+    padding: .2rem .45rem;
+    background: var(--surface-2);
+    border-radius: var(--r-sm);
+    font-family: var(--mono);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: .7rem 1rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { background: var(--surface-2); color: var(--ink2); font-size: .8125rem; font-weight: 650; }
+  td { font-family: var(--mono); }
+  th:first-child, td:first-child, #detail :is(th, td):nth-child(2) { text-align: left; }
   tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--soft); }
+  details { margin-top: 1rem; padding: .65rem .85rem; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--ink2); font-size: .875rem; }
+  summary { width: fit-content; cursor: pointer; font-weight: 600; }
+  details li::marker { color: var(--ink3); }
+
+  @media (max-width: 52rem) {
+    form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    form label:first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 34rem) {
+    dl { grid-template-columns: 1fr; gap: .6rem; }
+    form label:last-of-type, form button { grid-column: 1 / -1; }
+    th, td { padding: .65rem .75rem; }
+  }
 </style>
 <script type="module" src="/dashboard.js"></script>
 </head>
@@ -48,13 +153,13 @@
       <div><dt>Worst latency</dt><dd id="latency"></dd><dd id="latency-service" class="card-detail"></dd></div>
     </dl>
     <h2>Services by failed requests</h2>
-    <div class="table-wrap"><table>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Services by failed requests"><table>
       <thead><tr><th scope="col">Service</th><th scope="col">Requests</th><th scope="col">Failed requests</th><th scope="col">Error rate</th></tr></thead>
       <tbody id="services"></tbody>
     </table></div>
     <section id="detail" hidden>
       <h2>Daily breakdown</h2>
-      <div class="table-wrap"><table>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Daily breakdown"><table>
         <thead><tr><th scope="col">Date</th><th scope="col">Region</th><th scope="col">Requests</th><th scope="col">Failed requests</th><th scope="col">Error rate</th><th scope="col">p95 latency</th></tr></thead>
         <tbody id="daily"></tbody>
       </table></div>

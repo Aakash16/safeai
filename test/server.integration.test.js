@@ -148,3 +148,16 @@ test('latency comparison ignores null observations and needs a prior period', as
   const first = await (await fetch(base + '/api/usage?from=2026-10-01&to=2026-10-01')).json();
   assert.equal(first.summary.worstLatency, null);
 });
+
+test('dashboard serves both self-hosted WOFF2 fonts and their OFL license', async t => {
+  const base = await start(t);
+  for (const name of ['Geist', 'GeistMono']) {
+    const response = await fetch(base + '/fonts/' + name + '.woff2');
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'font/woff2');
+    assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 4).toString(), 'wOF2');
+  }
+  const license = await fetch(base + '/fonts/OFL.txt');
+  assert.equal(license.status, 200);
+  assert.match(await license.text(), /SIL OPEN FONT LICENSE/);
+});

@@ -29,10 +29,13 @@ function sendJson(response, status, data) {
 export function createApp() {
   const assets = new Map([
     ['/', { file: 'index.html', type: 'text/html' }],
-    ['/dashboard.js', { file: 'dashboard.js', type: 'text/javascript' }]
+    ['/dashboard.js', { file: 'dashboard.js', type: 'text/javascript' }],
+    ['/fonts/Geist.woff2', { file: 'fonts/Geist.woff2', type: 'font/woff2' }],
+    ['/fonts/GeistMono.woff2', { file: 'fonts/GeistMono.woff2', type: 'font/woff2' }],
+    ['/fonts/OFL.txt', { file: 'fonts/OFL.txt', type: 'text/plain' }]
   ].map(([route, { file, type }]) => [route, {
     body: readFileSync(new URL('./public/' + file, import.meta.url)),
-    type
+    type: type.startsWith('text/') ? type + '; charset=utf-8' : type
   }]));
   const input = JSON.parse(readFileSync(new URL('./service-usage.json', import.meta.url), 'utf8'));
   const { rows, issues } = normalizeUsage(input);
@@ -45,7 +48,7 @@ export function createApp() {
     if (!url) return sendJson(response, 400, { error: 'Invalid request target' });
     const asset = assets.get(url.pathname);
     if (request.method === 'GET' && asset) {
-      response.writeHead(200, { 'Content-Type': asset.type + '; charset=utf-8' });
+      response.writeHead(200, { 'Content-Type': asset.type });
       return response.end(asset.body);
     }
     if (request.method !== 'GET' || url.pathname !== '/api/usage') {
