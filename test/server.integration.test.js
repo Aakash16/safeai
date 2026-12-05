@@ -95,3 +95,14 @@ test('date filtering exposes the supplied dataset conflict and missing observati
   assert.ok(data.dataQuality.some(issue => issue.kind === 'conflict' && issue.service === 'payments-api'));
   assert.ok(data.dataQuality.some(issue => issue.kind === 'missing-observation' && issue.service === 'web-gateway'));
 });
+
+test('malformed request target returns 400 and the server stays available', async t => {
+  const base = await start(t);
+  const malformed = await fetch(base + '//', { signal: AbortSignal.timeout(1000) });
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), { error: 'Invalid request target' });
+
+  const healthy = await fetch(base + '/api/usage');
+  assert.equal(healthy.status, 200);
+  await healthy.json();
+});

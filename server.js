@@ -39,7 +39,8 @@ export function createApp() {
   const observed = new Set(rows.map(row => row.date + '/' + row.service));
 
   return createServer((request, response) => {
-    const url = new URL(request.url, 'http://localhost');
+    const url = URL.parse(request.url, 'http://localhost');
+    if (!url) return sendJson(response, 400, { error: 'Invalid request target' });
     const asset = assets.get(url.pathname);
     if (request.method === 'GET' && asset) {
       response.writeHead(200, { 'Content-Type': asset.type + '; charset=utf-8' });
