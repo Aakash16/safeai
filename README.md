@@ -4,7 +4,7 @@ A take-home project for an operations lead reviewing 30 days of usage across eig
 
 ## Run locally
 
-With Node.js 22 or later, run `npm start` and open http://127.0.0.1:3000. Run `npm test` for the unit and HTTP integration suites. No dependency installation is required.
+With Node.js 22.1.0 or later, run `npm start` and open http://127.0.0.1:3000. Run `npm test` for the unit and HTTP integration suites. No dependency installation is required.
 
 ## Dashboard
 
